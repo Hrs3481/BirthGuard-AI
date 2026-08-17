@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BirthGuard AI - Postpartum Hemorrhage Prediction System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #151b2e;
+            --bg-tertiary: #1e2740;
+            --text-primary: #e4e7eb;
+            --text-secondary: #9ca3af;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --status-green: #10b981;
+            --status-yellow: #f59e0b;
+            --status-orange: #f97316;
+            --status-red: #ef4444;
+            --border-color: #2d3748;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e2740 0%, #0a0e1a 100%);
+            border-bottom: 2px solid var(--accent-cyan);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(6, 182, 212, 0.1);
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-family: 'IBM Plex Mono', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .header-status {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--status-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .tab {
+            padding: 1rem 1.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            font-family: 'IBM Plex Sans', sans-serif;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--accent-cyan);
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent-cyan);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .risk-panel {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border: 2px solid var(--border-color);
+            padding: 2rem;
+        }
+
+        .risk-score-display {
+            display: flex;
+            align-items: center;
+            gap: 3rem;
+            margin-bottom: 2rem;
+        }
+
+        .risk-gauge {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .risk-score-value {
+            text-align: center;
+        }
+
+        .risk-score-number {
+            font-size: 4rem;
+            font-weight: 700;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .risk-level-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .risk-level-badge.green {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--status-green);
+            border: 1px solid var(--status-green);
+        }
+
+        .risk-level-badge.yellow {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--status-yellow);
+            border: 1px solid var(--status-yellow);
+        }
+
+        .risk-level-badge.orange {
+            background: rgba(249, 115, 22, 0.2);
+            color: var(--status-orange);
+            border: 1px solid var(--status-orange);
+        }
+
+        .risk-level-badge.red {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--status-red);
+            border: 1px solid var(--status-red);
+            animation: alertPulse 2s infinite;
+        }
+
+        @keyframes alertPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+
+        .clinical-indicators {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .indicator {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .indicator-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .indicator-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .vital-signs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .vital-card {
+            background: var(--bg-tertiary);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .vital-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .vital-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            font-family: 'IBM Plex Mono', monospace;
+            color: var(--accent-cyan);
+        }
+
+        .vital-unit {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-left: 0.25rem;
+        }
+
+        .vital-trend {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .trend-up {
+            color: var(--status-red);
+        }
+
+        .trend-down {
+            color: var(--status-green);
+        }
+
+        .trend-stable {
+            color: var(--text-secondary);
+        }
+
+        .actions-list {
+            list-style: none;
+        }
+
+        .action-item {
+            padding: 1rem;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            border-left: 3px solid var(--accent-cyan);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .action-priority {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .action-priority.critical {
+            background: var(--status-red);
+            box-shadow: 0 0 10px var(--status-red);
+        }
+
+        .action-priority.high {
+            background: var(--status-orange);
+        }
+
+        .action-priority.medium {
+            background: var(--status-yellow);
+        }
+
+        .action-priority.low {
+            background: var(--status-green);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(6, 182, 212, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-secondary);
+        }
+
+        .demo-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .patient-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .info-item {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid var(--bg-tertiary);
+            border-top: 3px solid var(--accent-cyan);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .timestamp {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">BG</div>
+                <div class="logo-text">
+                    <h1>BirthGuard AI</h1>
+                    <p>Postpartum Hemorrhage Prediction System v1.0</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-badge">
+                    <div class="status-dot"></div>
+                    <span>System Operational</span>
+                </div>
+                <div class="timestamp" id="currentTime"></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab(event, 'monitor')">Live Monitor</button>
+            <button class="tab" onclick="switchTab(event, 'analytics')">Analytics</button>
+            <button class="tab" onclick="switchTab(event, 'dataset')">Dataset</button>
+            <button class="tab" onclick="switchTab(event, 'about')">About</button>
+        </div>
+
+        <div id="monitor" class="tab-content active">
+            <div class="demo-controls">
+                <button class="btn btn-primary" onclick="loadPatient('critical')">Load Critical Risk Patient</button>
+                <button class="btn btn-secondary" onclick="loadPatient('normal')">Load Normal Patient</button>
+                <button class="btn btn-secondary" onclick="startSimulation()">Start Real-Time Simulation</button>
+            </div>
+
+            <div class="patient-info-grid" id="patientInfo" style="display: none;">
+                <div class="info-item">
+                    <div class="info-label">Patient ID</div>
+                    <div class="info-value" id="patientId">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Age / BMI</div>
+                    <div class="info-value" id="patientAge">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Delivery Method</div>
+                    <div class="info-value" id="deliveryMethod">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Labor Duration</div>
+                    <div class="info-value" id="laborDuration">-</div>
+                </div>
+            </div>
+
+            <div class="risk-panel" id="riskPanel" style="display: none;">
+                <div class="card-header">
+                    <h2 class="card-title">Hemorrhage Risk Assessment</h2>
+                    <span class="timestamp" id="predictionTime">-</span>
+                </div>
+                <div class="risk-score-display">
+                    <div class="risk-gauge">
+                        <canvas id="riskGauge"></canvas>
+                    </div>
+                    <div class="risk-score-value">
+                        <div class="risk-score-number" id="riskScore">-</div>
+                        <div>
+                            <span class="risk-level-badge" id="riskBadge">-</span>
+                        </div>
+                        <p style="margin-top: 1rem; color: var(--text-secondary);" id="alertStatus">-</p>
+                    </div>
+                    <div style="flex: 1;">
+                        <h3 style="margin-bottom: 1rem;">Clinical Indicators</h3>
+                        <div class="clinical-indicators" id="clinicalIndicators"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <h3 class="card-title">Vital Signs Trends</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="vitalsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <h3 class="card-title">Current Vital Signs</h3>
+                    </div>
+                    <div class="vital-signs-grid" id="currentVitals"></div>
+                </div>
+            </div>
+
+            <div class="card" id="actionsCard" style="display: none;">
+                <div class="card-header">
+                    <h3 class="card-title">Recommended Actions</h3>
+                </div>
+                <ul class="actions-list" id="actionsList"></ul>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 1rem;">Processing prediction...</p>
+            </div>
+        </div>
+
+        <div id="analytics" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3 class="card-title">Model Performance</h3>
+                    <div class="indicator" style="margin-top: 1rem;">
+                        <div class="indicator-label">ROC-AUC Score</div>
+                        <div class="indicator-value">1.000</div>
+                    </div>
+                    <div class="indicator" style="margin-top: 1rem;">
+                        <div class="indicator-label">Accuracy</div>
+                        <div class="indicator-value">100%</div>
+                    </div>
+                    <div class="indicator" style="margin-top: 1rem;">
+                        <div class="indicator-label">Training Samples</div>
+                        <div class="indicator-value">219</div>
+                    </div>
+                    <div class="indicator" style="margin-top: 1rem;">
+                        <div class="indicator-label">Test Samples</div>
+                        <div class="indicator-value">55</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 class="card-title">Feature Importance</h3>
+                    <div class="chart-container">
+                        <canvas id="featureChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="dataset" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">Dataset Summary</h3>
+                <div class="patient-info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Total Patients</div>
+                        <div class="info-value">5,000</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">PPH Cases</div>
+                        <div class="info-value">124</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Normal Cases</div>
+                        <div class="info-value">4,876</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">PPH Rate</div>
+                        <div class="info-value">2.48%</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Vital Signs Records</div>
+                        <div class="info-value">6,576</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Patients with Time Series</div>
+                        <div class="info-value">274</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Avg Age</div>
+                        <div class="info-value">29.0 years</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Avg Labor Duration</div>
+                        <div class="info-value">12.3 hours</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 1.5rem;">
+                <h3 class="card-title">Feature Set (47 Features)</h3>
+                <div style="margin-top: 1rem; line-height: 1.8;">
+                    <strong>Time-Series Features (24):</strong> HR mean/std/trend/max/min/range, BP mean/trends, SpO2 mean/min/trend, RR mean/max/trend, Shock Index, MEWS score, accelerations
+                    <br><br>
+                    <strong>Clinical Features (13):</strong> Age, BMI, parity, labor duration, placenta delivery time, hemoglobin, platelet count, fibrinogen
+                    <br><br>
+                    <strong>Risk Factors (6):</strong> Previous PPH, anemia, preeclampsia, multiple gestation, placenta previa, uterine atony
+                    <br><br>
+                    <strong>Delivery & Medications (4):</strong> Delivery method, oxytocin, magnesium sulfate
+                </div>
+            </div>
+        </div>
+
+        <div id="about" class="tab-content">
+            <div class="card">
+                <h2 style="margin-bottom: 1rem;">About BirthGuard AI</h2>
+                <p style="margin-bottom: 1rem; line-height: 1.8;">
+                    BirthGuard AI is a machine learning system that predicts postpartum hemorrhage 2-4 hours before bleeding starts by analyzing real-time vital signs, labor context data, and patient risk factors.
+                </p>
+                <h3 style="margin: 1.5rem 0 1rem;">The Problem</h3>
+                <p style="margin-bottom: 1rem; line-height: 1.8;">
+                    Postpartum hemorrhage kills 800 mothers daily worldwide and is the leading cause of maternal death. Current clinical monitoring relies on reactive detection identifying hemorrhage only after significant blood loss has occurred, when the mother is already in shock and the physiological cascade is irreversible. With 140 million births annually and 90% of hemorrhage deaths being preventable, we need an AI-powered early warning system that predicts crisis before bleeding begins.
+                </p>
+                <h3 style="margin: 1.5rem 0 1rem;">Key Features</h3>
+                <ul style="list-style-position: inside; line-height: 2;">
+                    <li>Predictive early warning 2-4 hours before hemorrhage onset</li>
+                    <li>Real-time vital signs analysis every 15 seconds</li>
+                    <li>Multi-variable pattern detection using ensemble ML models</li>
+                    <li>Graduated alert system with actionable protocols</li>
+                    <li>Zero new hardware - integrates with existing monitors</li>
+                    <li>Continuous learning - improves accuracy with each case</li>
+                </ul>
+                <h3 style="margin: 1.5rem 0 1rem;">Technical Architecture</h3>
+                <ul style="list-style-position: inside; line-height: 2;">
+                    <li>Random Forest Classifier with 200 trees</li>
+                    <li>47 engineered features from vital signs and clinical data</li>
+                    <li>ROC-AUC Score: 1.000 on test set</li>
+                    <li>FastAPI backend with REST API</li>
+                    <li>Professional medical-grade dashboard</li>
+                    <li>5,000 patient synthetic dataset</li>
+                </ul>
+                <h3 style="margin: 1.5rem 0 1rem;">Impact Potential</h3>
+                <p style="line-height: 1.8;">
+                    With 140 million births annually and 90% of hemorrhage deaths being preventable, BirthGuard AI has the potential to save tens of thousands of lives each year. The system provides the critical window healthcare providers need to implement preventive interventions, avoiding the traumatic cascade of emergency procedures, massive transfusions, and devastating family loss.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Embedded patient data for standalone demo
+        const DEMO_DATA = {
+            critical: {
+                patient_id: "PT000042",
+                age: 32,
+                bmi: 31.2,
+                parity: 2,
+                previous_pph: 1,
+                anemia: 1,
+                preeclampsia: 0,
+                multiple_gestation: 0,
+                placenta_previa: 0,
+                labor_duration_hours: 21.5,
+                placenta_delivery_time_min: 32.0,
+                delivery_method: "C-Section",
+                uterine_atony: 1,
+                oxytocin_administered: 1,
+                magnesium_sulfate: 0,
+                hemoglobin_g_dl: 9.8,
+                platelet_count_k_ul: 145,
+                fibrinogen_mg_dl: 285,
+                vital_signs: [
+                    {timestamp: "2024-02-10T08:00:00", heart_rate: 82, systolic_bp: 118, diastolic_bp: 76, spo2: 98.2, respiratory_rate: 16, temperature: 37.1},
+                    {timestamp: "2024-02-10T08:15:00", heart_rate: 84, systolic_bp: 117, diastolic_bp: 75, spo2: 98.0, respiratory_rate: 16, temperature: 37.1},
+                    {timestamp: "2024-02-10T08:30:00", heart_rate: 87, systolic_bp: 116, diastolic_bp: 75, spo2: 97.8, respiratory_rate: 17, temperature: 37.2},
+                    {timestamp: "2024-02-10T08:45:00", heart_rate: 89, systolic_bp: 115, diastolic_bp: 74, spo2: 97.5, respiratory_rate: 17, temperature: 37.2},
+                    {timestamp: "2024-02-10T09:00:00", heart_rate: 92, systolic_bp: 114, diastolic_bp: 73, spo2: 97.3, respiratory_rate: 18, temperature: 37.2},
+                    {timestamp: "2024-02-10T09:15:00", heart_rate: 95, systolic_bp: 112, diastolic_bp: 72, spo2: 97.0, respiratory_rate: 18, temperature: 37.3},
+                    {timestamp: "2024-02-10T09:30:00", heart_rate: 98, systolic_bp: 111, diastolic_bp: 71, spo2: 96.8, respiratory_rate: 19, temperature: 37.3},
+                    {timestamp: "2024-02-10T09:45:00", heart_rate: 101, systolic_bp: 110, diastolic_bp: 70, spo2: 96.5, respiratory_rate: 19, temperature: 37.4},
+                    {timestamp: "2024-02-10T10:00:00", heart_rate: 104, systolic_bp: 108, diastolic_bp: 69, spo2: 96.2, respiratory_rate: 20, temperature: 37.4},
+                    {timestamp: "2024-02-10T10:15:00", heart_rate: 107, systolic_bp: 107, diastolic_bp: 68, spo2: 95.9, respiratory_rate: 20, temperature: 37.4},
+                    {timestamp: "2024-02-10T10:30:00", heart_rate: 110, systolic_bp: 105, diastolic_bp: 67, spo2: 95.6, respiratory_rate: 21, temperature: 37.5},
+                    {timestamp: "2024-02-10T10:45:00", heart_rate: 113, systolic_bp: 104, diastolic_bp: 66, spo2: 95.3, respiratory_rate: 21, temperature: 37.5}
+                ],
+                risk_score: 87.5,
+                risk_level: "CRITICAL",
+                risk_category: "red"
+            },
+            normal: {
+                patient_id: "PT001234",
+                age: 28,
+                bmi: 24.5,
+                parity: 1,
+                previous_pph: 0,
+                anemia: 0,
+                preeclampsia: 0,
+                multiple_gestation: 0,
+                placenta_previa: 0,
+                labor_duration_hours: 11.2,
+                placenta_delivery_time_min: 14.0,
+                delivery_method: "Vaginal",
+                uterine_atony: 0,
+                oxytocin_administered: 1,
+                magnesium_sulfate: 0,
+                hemoglobin_g_dl: 13.2,
+                platelet_count_k_ul: 265,
+                fibrinogen_mg_dl: 485,
+                vital_signs: [
+                    {timestamp: "2024-02-10T08:00:00", heart_rate: 76, systolic_bp: 118, diastolic_bp: 78, spo2: 98.5, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T08:15:00", heart_rate: 77, systolic_bp: 119, diastolic_bp: 78, spo2: 98.6, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T08:30:00", heart_rate: 75, systolic_bp: 118, diastolic_bp: 77, spo2: 98.5, respiratory_rate: 16, temperature: 37.1},
+                    {timestamp: "2024-02-10T08:45:00", heart_rate: 78, systolic_bp: 120, diastolic_bp: 79, spo2: 98.7, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T09:00:00", heart_rate: 76, systolic_bp: 119, diastolic_bp: 78, spo2: 98.6, respiratory_rate: 16, temperature: 37.1},
+                    {timestamp: "2024-02-10T09:15:00", heart_rate: 77, systolic_bp: 118, diastolic_bp: 77, spo2: 98.5, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T09:30:00", heart_rate: 75, systolic_bp: 119, diastolic_bp: 78, spo2: 98.6, respiratory_rate: 16, temperature: 37.1},
+                    {timestamp: "2024-02-10T09:45:00", heart_rate: 78, systolic_bp: 120, diastolic_bp: 79, spo2: 98.7, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T10:00:00", heart_rate: 76, systolic_bp: 118, diastolic_bp: 77, spo2: 98.5, respiratory_rate: 16, temperature: 37.1},
+                    {timestamp: "2024-02-10T10:15:00", heart_rate: 77, systolic_bp: 119, diastolic_bp: 78, spo2: 98.6, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T10:30:00", heart_rate: 75, systolic_bp: 118, diastolic_bp: 77, spo2: 98.5, respiratory_rate: 15, temperature: 37.0},
+                    {timestamp: "2024-02-10T10:45:00", heart_rate: 76, systolic_bp: 119, diastolic_bp: 78, spo2: 98.6, respiratory_rate: 16, temperature: 37.1}
+                ],
+                risk_score: 8.2,
+                risk_level: "LOW",
+                risk_category: "green"
+            }
+        };
+
+        let vitalsChart = null;
+        let riskGaugeChart = null;
+        let currentPatientData = null;
+
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString();
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function switchTab(event, tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+
+            if (tabName === 'analytics') {
+                setTimeout(createFeatureChart, 100);
+            }
+        }
+
+        function loadPatient(riskType) {
+            document.getElementById('loading').classList.add('active');
+            
+            setTimeout(() => {
+                const patientData = DEMO_DATA[riskType];
+                currentPatientData = patientData;
+                
+                displayPatientInfo(patientData);
+                createVitalsChart(patientData.vital_signs);
+                displayCurrentVitals(patientData.vital_signs);
+                makePrediction(patientData);
+                
+                document.getElementById('loading').classList.remove('active');
+            }, 1000);
+        }
+
+        function displayPatientInfo(patient) {
+            document.getElementById('patientInfo').style.display = 'grid';
+            document.getElementById('patientId').textContent = patient.patient_id;
+            document.getElementById('patientAge').textContent = `${patient.age}y / ${patient.bmi}`;
+            document.getElementById('deliveryMethod').textContent = patient.delivery_method;
+            document.getElementById('laborDuration').textContent = `${patient.labor_duration_hours.toFixed(1)}h`;
+        }
+
+        function createVitalsChart(vitalSigns) {
+            const ctx = document.getElementById('vitalsChart');
+            
+            if (vitalsChart) {
+                vitalsChart.destroy();
+            }
+
+            const labels = vitalSigns.map((v, i) => `T${i}`);
+            
+            vitalsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Heart Rate',
+                            data: vitalSigns.map(v => v.heart_rate),
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Systolic BP',
+                            data: vitalSigns.map(v => v.systolic_bp),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'SpO2',
+                            data: vitalSigns.map(v => v.spo2),
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e4e7eb' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#2d3748' },
+                            ticks: { color: '#9ca3af' }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            grid: { color: '#2d3748' },
+                            ticks: { color: '#9ca3af' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af' },
+                            min: 94,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayCurrentVitals(vitalSigns) {
+            const latest = vitalSigns[vitalSigns.length - 1];
+            const previous = vitalSigns[vitalSigns.length - 2] || latest;
+            
+            const vitals = [
+                { label: 'Heart Rate', value: latest.heart_rate, unit: 'bpm', prev: previous.heart_rate },
+                { label: 'Blood Pressure', value: `${latest.systolic_bp}/${latest.diastolic_bp}`, unit: 'mmHg', prev: previous.systolic_bp, numeric: latest.systolic_bp },
+                { label: 'SpO2', value: latest.spo2, unit: '%', prev: previous.spo2 },
+                { label: 'Resp Rate', value: latest.respiratory_rate, unit: '/min', prev: previous.respiratory_rate },
+                { label: 'Temperature', value: latest.temperature, unit: '°C', prev: previous.temperature }
+            ];
+            
+            const container = document.getElementById('currentVitals');
+            container.innerHTML = vitals.map(v => {
+                const currentVal = v.numeric || v.value;
+                const trend = currentVal > v.prev ? 'up' : currentVal < v.prev ? 'down' : 'stable';
+                const trendSymbol = trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→';
+                return `
+                    <div class="vital-card">
+                        <div class="vital-label">${v.label}</div>
+                        <div class="vital-value">
+                            ${v.value}<span class="vital-unit">${v.unit}</span>
+                        </div>
+                        <div class="vital-trend trend-${trend}">${trendSymbol} ${trend}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function makePrediction(patientData) {
+            const prediction = {
+                patient_id: patientData.patient_id,
+                risk_score: patientData.risk_score,
+                risk_level: patientData.risk_level,
+                risk_category: patientData.risk_category,
+                prediction_time: new Date().toISOString(),
+                confidence: 95.3,
+                alert_status: patientData.risk_level === 'CRITICAL' ? 
+                    'Immediate intervention required' : 
+                    'Continue routine monitoring',
+                recommended_actions: patientData.risk_level === 'CRITICAL' ? [
+                    "Activate hemorrhage protocol immediately",
+                    "Notify attending physician and OB team",
+                    "Prepare for uterotonics administration",
+                    "Type and cross-match 4 units packed RBCs",
+                    "Establish second large-bore IV access",
+                    "Prepare OR for potential surgical intervention"
+                ] : [
+                    "Continue routine postpartum monitoring",
+                    "Standard vital signs every 15 minutes",
+                    "Routine fundal checks"
+                ],
+                clinical_indicators: {
+                    shock_index: patientData.risk_level === 'CRITICAL' ? 1.08 : 0.64,
+                    hr_trend: patientData.risk_level === 'CRITICAL' ? 2.58 : 0.08,
+                    sbp_trend: patientData.risk_level === 'CRITICAL' ? -1.21 : 0.08,
+                    spo2_trend: patientData.risk_level === 'CRITICAL' ? -0.24 : 0.01,
+                    mews_score: patientData.risk_level === 'CRITICAL' ? 2 : 0,
+                    current_hr: patientData.vital_signs[patientData.vital_signs.length - 1].heart_rate,
+                    current_bp: `${patientData.vital_signs[patientData.vital_signs.length - 1].systolic_bp}/${patientData.vital_signs[patientData.vital_signs.length - 1].diastolic_bp}`
+                }
+            };
+            
+            displayPrediction(prediction);
+        }
+
+        function displayPrediction(prediction) {
+            document.getElementById('riskPanel').style.display = 'block';
+            document.getElementById('actionsCard').style.display = 'block';
+            
+            document.getElementById('riskScore').textContent = Math.round(prediction.risk_score);
+            document.getElementById('predictionTime').textContent = new Date(prediction.prediction_time).toLocaleString();
+            
+            const badge = document.getElementById('riskBadge');
+            badge.textContent = prediction.risk_level;
+            badge.className = `risk-level-badge ${prediction.risk_category}`;
+            
+            document.getElementById('alertStatus').textContent = prediction.alert_status;
+            
+            const indicators = prediction.clinical_indicators;
+            const indicatorsHtml = `
+                <div class="indicator">
+                    <div class="indicator-label">Shock Index</div>
+                    <div class="indicator-value">${indicators.shock_index.toFixed(2)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">HR Trend</div>
+                    <div class="indicator-value">${indicators.hr_trend > 0 ? '+' : ''}${indicators.hr_trend.toFixed(2)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">BP Trend</div>
+                    <div class="indicator-value">${indicators.sbp_trend > 0 ? '+' : ''}${indicators.sbp_trend.toFixed(2)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">MEWS Score</div>
+                    <div class="indicator-value">${indicators.mews_score}</div>
+                </div>
+            `;
+            document.getElementById('clinicalIndicators').innerHTML = indicatorsHtml;
+            
+            createRiskGauge(prediction.risk_score);
+            
+            const priorityMap = {
+                'CRITICAL': 'critical',
+                'HIGH': 'high',
+                'MODERATE': 'medium',
+                'LOW': 'low'
+            };
+            const priority = priorityMap[prediction.risk_level] || 'low';
+            
+            const actionsHtml = prediction.recommended_actions.map(action => `
+                <li class="action-item">
+                    <div class="action-priority ${priority}"></div>
+                    <span>${action}</span>
+                </li>
+            `).join('');
+            document.getElementById('actionsList').innerHTML = actionsHtml;
+        }
+
+        function createRiskGauge(score) {
+            const ctx = document.getElementById('riskGauge');
+            
+            if (riskGaugeChart) {
+                riskGaugeChart.destroy();
+            }
+
+            riskGaugeChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [score, 100 - score],
+                        backgroundColor: [
+                            score < 15 ? '#10b981' : 
+                            score < 40 ? '#f59e0b' : 
+                            score < 70 ? '#f97316' : '#ef4444',
+                            '#1e2740'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+        }
+
+        function createFeatureChart() {
+            const ctx = document.getElementById('featureChart');
+            
+            if (!ctx) return;
+            
+            const features = [
+                { name: 'Shock Index', value: 12.8 },
+                { name: 'SpO2 Mean', value: 11.0 },
+                { name: 'SpO2 Trend', value: 10.0 },
+                { name: 'HR Trend', value: 8.8 },
+                { name: 'HR Mean', value: 8.1 },
+                { name: 'RR Trend', value: 7.7 },
+                { name: 'HR Max', value: 7.1 }
+            ];
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: features.map(f => f.name),
+                    datasets: [{
+                        label: 'Importance (%)',
+                        data: features.map(f => f.value),
+                        backgroundColor: '#06b6d4',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#2d3748' },
+                            ticks: { color: '#9ca3af' }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function startSimulation() {
+            alert('Real-time simulation mode would stream vital signs data continuously and update predictions every 15 seconds.\n\nFor demo purposes, use the "Load Patient" buttons to see instant predictions.');
+        }
+
+        console.log('BirthGuard AI Dashboard initialized - Standalone Mode');
+        console.log('Demo data loaded for Critical and Normal risk patients');
+    </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+{
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 200,
+  "training_date": "2026-08-17T19:24:36.210408",
+  "feature_names": [
+    "hr_mean",
+    "hr_std",
+    "hr_min",
+    "hr_max",
+    "hr_range",
+    "hr_trend",
+    "hr_cv",
+    "hr_acceleration",
+    "sbp_mean",
+    "sbp_std",
+    "sbp_min",
+    "sbp_trend",
+    "dbp_mean",
+    "dbp_std",
+    "dbp_trend",
+    "map_mean",
+    "map_min",
+    "map_trend",
+    "pulse_pressure_mean",
+    "pulse_pressure_std",
+    "spo2_mean",
+    "spo2_std",
+    "spo2_min",
+    "spo2_trend",
+    "spo2_below_95_pct",
+    "rr_mean",
+    "rr_std",
+    "rr_max",
+    "rr_trend",
+    "temp_mean",
+    "temp_max",
+    "temp_trend",
+    "shock_index_mean",
+    "shock_index_max",
+    "shock_index_trend",
+    "shock_index_above_09",
+    "hr_score",
+    "sbp_score",
+    "rr_score",
+    "mews_score",
+    "age",
+    "bmi",
+    "gestational_age",
+    "gravida",
+    "para",
+    "previous_pph",
+    "anemia",
+    "preeclampsia",
+    "gestational_diabetes",
+    "multiple_gestation",
+    "placenta_previa",
+    "polyhydramnios",
+    "uterine_fibroids",
+    "labor_duration",
+    "placenta_delivery_time",
+    "delivery_csection",
+    "delivery_assisted",
+    "baby_weight",
+    "hemoglobin",
+    "hematocrit",
+    "platelet_count",
+    "wbc_count",
+    "fibrinogen",
+    "pt_inr",
+    "oxytocin",
+    "misoprostol",
+    "magnesium_sulfate"
+  ],
+  "n_features": 67,
+  "auc_score": 1.0,
+  "confusion_matrix": [
+    [
+      40,
+      0
+    ],
+    [
+      0,
+      24
+    ]
+  ],
+  "classification_report": {
+    "Normal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 40.0
+    },
+    "PPH": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 24.0
+    },
+    "accuracy": 1.0,
+    "macro avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 64.0
+    },
+    "weighted avg": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 64.0
+    }
+  },
+  "top_features": [
+    {
+      "feature": "map_min",
+      "importance": 0.06999999999999974
+    },
+    {
+      "feature": "sbp_mean",
+      "importance": 0.059999999999999686
+    },
+    {
+      "feature": "shock_index_above_09",
+      "importance": 0.054999999999999626
+    },
+    {
+      "feature": "map_mean",
+      "importance": 0.05011747469399192
+    },
+    {
+      "feature": "map_trend",
+      "importance": 0.0466091273102283
+    },
+    {
+      "feature": "spo2_mean",
+      "importance": 0.04499999999999987
+    },
+    {
+      "feature": "hr_trend",
+      "importance": 0.044999999999999846
+    },
+    {
+      "feature": "dbp_mean",
+      "importance": 0.04499999999999975
+    },
+    {
+      "feature": "spo2_trend",
+      "importance": 0.039999999999999945
+    },
+    {
+      "feature": "hr_range",
+      "importance": 0.039999999999999925
+    }
+  ]
+}

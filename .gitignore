@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Trained model artifacts (regenerate with `python ml/train_model.py`)
+# Comment these out if you want to commit the trained model to the repo.
+# ml/*.pkl
+# ml/model_metadata.json
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+backend/venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+node_modules/
+

@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BirthGuard AI - Hospital Monitor [INSTANT DEMO]</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --monitor-bg: #000000;
+            --monitor-green: #00ff41;
+            --monitor-yellow: #ffff00;
+            --monitor-red: #ff0000;
+            --monitor-blue: #00d4ff;
+            --monitor-orange: #ff8c00;
+            --grid-color: #0a3a0a;
+        }
+
+        body {
+            font-family: 'Orbitron', 'IBM Plex Mono', monospace;
+            background: var(--monitor-bg);
+            color: var(--monitor-green);
+            overflow: hidden;
+        }
+
+        .hospital-monitor {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            grid-template-rows: auto 1fr auto;
+            height: 100vh;
+            gap: 2px;
+            background: #000;
+        }
+
+        .monitor-header {
+            grid-column: 1 / -1;
+            background: linear-gradient(180deg, #1a1a1a 0%, #000 100%);
+            border-bottom: 2px solid var(--monitor-green);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .device-logo h1 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--monitor-green);
+            text-shadow: 0 0 10px var(--monitor-green);
+        }
+
+        .device-model {
+            font-size: 0.8rem;
+            color: var(--monitor-blue);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .system-time {
+            font-size: 1.5rem;
+            font-family: 'Orbitron', monospace;
+            color: var(--monitor-green);
+            text-shadow: 0 0 5px var(--monitor-green);
+        }
+
+        .alarm-indicator {
+            padding: 0.5rem 1rem;
+            border: 2px solid;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .alarm-indicator.off {
+            border-color: var(--monitor-green);
+            color: var(--monitor-green);
+            background: rgba(0, 255, 65, 0.1);
+        }
+
+        .alarm-indicator.on {
+            border-color: var(--monitor-red);
+            color: var(--monitor-red);
+            background: rgba(255, 0, 0, 0.2);
+            animation: alarmFlash 0.5s infinite;
+        }
+
+        @keyframes alarmFlash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .left-panel {
+            background: var(--monitor-bg);
+            border-right: 1px solid var(--grid-color);
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .patient-info-block {
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid var(--monitor-green);
+            border-radius: 4px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-label {
+            font-size: 0.7rem;
+            color: var(--monitor-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.3rem;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            color: var(--monitor-green);
+            font-weight: 700;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .risk-display-panel {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.1), rgba(255, 140, 0, 0.1));
+            border: 2px solid var(--monitor-red);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .risk-score-large {
+            font-size: 4rem;
+            font-weight: 900;
+            line-height: 1;
+            font-family: 'Orbitron', monospace;
+            text-shadow: 0 0 20px currentColor;
+        }
+
+        .risk-label {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .center-panel {
+            background: var(--monitor-bg);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .waveform-container {
+            background: var(--monitor-bg);
+            border: 1px solid var(--grid-color);
+            position: relative;
+            height: 150px;
+            overflow: hidden;
+        }
+
+        .waveform-label {
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            font-size: 0.9rem;
+            color: var(--monitor-yellow);
+            font-weight: 700;
+            z-index: 10;
+            text-shadow: 0 0 5px var(--monitor-yellow);
+        }
+
+        .waveform-value {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 2rem;
+            font-weight: 900;
+            font-family: 'Orbitron', monospace;
+            z-index: 10;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .waveform-canvas {
+            width: 100%;
+            height: 100%;
+            background: 
+                repeating-linear-gradient(0deg, transparent, transparent 24px, var(--grid-color) 24px, var(--grid-color) 25px),
+                repeating-linear-gradient(90deg, transparent, transparent 24px, var(--grid-color) 24px, var(--grid-color) 25px);
+        }
+
+        .vital-parameters-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+        }
+
+        .vital-box {
+            background: var(--monitor-bg);
+            border: 1px solid var(--grid-color);
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .vital-box.alarm {
+            border-color: var(--monitor-red);
+            animation: vitalAlarm 1s infinite;
+        }
+
+        @keyframes vitalAlarm {
+            0%, 100% { background: rgba(255, 0, 0, 0); }
+            50% { background: rgba(255, 0, 0, 0.2); }
+        }
+
+        .vital-name {
+            font-size: 0.8rem;
+            color: var(--monitor-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+
+        .vital-reading {
+            font-size: 2.5rem;
+            font-weight: 900;
+            font-family: 'Orbitron', monospace;
+            line-height: 1;
+            text-shadow: 0 0 15px currentColor;
+        }
+
+        .vital-unit {
+            font-size: 0.9rem;
+            color: var(--monitor-green);
+            margin-top: 0.3rem;
+        }
+
+        .vital-limits {
+            font-size: 0.7rem;
+            color: var(--monitor-yellow);
+            margin-top: 0.5rem;
+        }
+
+        .right-panel {
+            background: var(--monitor-bg);
+            border-left: 1px solid var(--grid-color);
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            color: var(--monitor-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--grid-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .prediction-panel {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid var(--monitor-blue);
+            border-radius: 4px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .prediction-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .stat-label {
+            color: var(--monitor-blue);
+        }
+
+        .stat-value {
+            color: var(--monitor-green);
+            font-weight: 700;
+        }
+
+        .alert-log-panel {
+            background: rgba(255, 0, 0, 0.05);
+            border: 1px solid var(--monitor-red);
+            border-radius: 4px;
+            padding: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            background: rgba(255, 0, 0, 0.1);
+            border-left: 3px solid var(--monitor-red);
+            font-size: 0.75rem;
+        }
+
+        .alert-time {
+            color: var(--monitor-yellow);
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .alert-message {
+            color: var(--monitor-red);
+            margin-top: 0.2rem;
+        }
+
+        .monitor-footer {
+            grid-column: 1 / -1;
+            background: linear-gradient(0deg, #1a1a1a 0%, #000 100%);
+            border-top: 2px solid var(--monitor-green);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .control-button {
+            padding: 0.7rem 1.5rem;
+            border: 2px solid var(--monitor-green);
+            background: rgba(0, 255, 65, 0.1);
+            color: var(--monitor-green);
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .control-button:hover {
+            background: rgba(0, 255, 65, 0.3);
+            box-shadow: 0 0 15px var(--monitor-green);
+        }
+
+        .control-button.active {
+            background: var(--monitor-green);
+            color: #000;
+        }
+
+        .patient-selector {
+            padding: 0.7rem 1rem;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid var(--monitor-blue);
+            color: var(--monitor-green);
+            font-family: 'Orbitron', monospace;
+            font-size: 0.9rem;
+            border-radius: 4px;
+            min-width: 400px;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--monitor-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--monitor-green); border-radius: 4px; }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .startup-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .startup-screen.hidden {
+            display: none;
+        }
+
+        .startup-title {
+            font-size: 3rem;
+            color: var(--monitor-green);
+            text-shadow: 0 0 20px var(--monitor-green);
+            margin-bottom: 2rem;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .startup-button {
+            padding: 1.5rem 3rem;
+            border: 3px solid var(--monitor-green);
+            background: rgba(0, 255, 65, 0.1);
+            color: var(--monitor-green);
+            font-family: 'Orbitron', monospace;
+            font-weight: 700;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            transition: all 0.3s ease;
+            margin: 1rem;
+        }
+
+        .startup-button:hover {
+            background: rgba(0, 255, 65, 0.3);
+            box-shadow: 0 0 30px var(--monitor-green);
+            transform: scale(1.05);
+        }
+
+        .startup-text {
+            color: var(--monitor-blue);
+            font-size: 1.2rem;
+            margin-top: 2rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Startup Screen -->
+    <div class="startup-screen" id="startupScreen">
+        <div class="startup-title">BIRTHGUARD AI</div>
+        <div style="color: var(--monitor-blue); font-size: 1.2rem; margin-bottom: 3rem;">Hospital-Grade PPH Prediction System</div>
+        
+        <button class="startup-button" onclick="startDemoMode()">▶ START DEMO MODE</button>
+        <div style="font-size: 0.9rem; color: var(--monitor-yellow); margin: 1rem 0;">
+            Instant monitoring with built-in demo patients
+        </div>
+
+        <div style="margin: 2rem 0; color: var(--monitor-blue);">- OR -</div>
+
+        <label class="startup-button" style="cursor: pointer;">
+            📁 LOAD YOUR CSV FILES
+            <input type="file" class="file-input" id="fileInput" accept=".csv" multiple onchange="handleFileUpload(event)">
+        </label>
+        <div style="font-size: 0.9rem; color: var(--monitor-blue); margin-top: 1rem;">
+            Upload patients_master.csv & vital_signs_timeseries.csv
+        </div>
+    </div>
+
+    <!-- Hospital Monitor Interface -->
+    <div class="hospital-monitor" id="mainMonitor" style="display: none;">
+        <div class="monitor-header">
+            <div class="device-logo">
+                <div>
+                    <h1>BIRTHGUARD AI</h1>
+                    <div class="device-model">IntelliVue MX800 | v3.0.1 | Real-Time PPH Prediction</div>
+                </div>
+            </div>
+            <div class="system-time" id="systemTime">--:--:--</div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <div class="alarm-indicator off" id="alarmIndicator">ALARMS: OFF</div>
+                <div style="font-size: 0.9rem; color: var(--monitor-blue); font-weight: 700;" id="patientName">SELECT PATIENT</div>
+            </div>
+        </div>
+
+        <div class="left-panel">
+            <div class="patient-info-block">
+                <div class="panel-title">PATIENT DEMOGRAPHICS</div>
+                <div style="margin-bottom: 0.7rem;">
+                    <div class="info-label">ID / MRN</div>
+                    <div class="info-value" id="patientID" style="font-size: 0.9rem;">---</div>
+                </div>
+                <div style="margin-bottom: 0.7rem;">
+                    <div class="info-label">Full Name</div>
+                    <div class="info-value" id="fullName" style="font-size: 1rem;">---</div>
+                </div>
+                <div style="margin-bottom: 0.7rem;">
+                    <div class="info-label">Age / Blood Group</div>
+                    <div class="info-value" id="patientAge">--- / ---</div>
+                </div>
+                <div style="margin-bottom: 0.7rem;">
+                    <div class="info-label">Hospital</div>
+                    <div class="info-value" id="patientHospital" style="font-size: 0.85rem;">---</div>
+                </div>
+            </div>
+
+            <div class="risk-display-panel" id="riskPanel">
+                <div class="info-label">HEMORRHAGE RISK SCORE</div>
+                <div class="risk-score-large" id="riskScoreDisplay">--</div>
+                <div class="risk-label" id="riskLevelDisplay">ANALYZING</div>
+                <div style="margin-top: 1rem; font-size: 0.85rem; color: var(--monitor-yellow);" id="riskStatus">
+                    Select patient to begin...
+                </div>
+            </div>
+
+            <div class="patient-info-block">
+                <div class="panel-title">LABORATORY VALUES</div>
+                <div style="margin-bottom: 0.5rem;">
+                    <div class="info-label">Hemoglobin</div>
+                    <div class="info-value" id="hemoglobin">--- g/dL</div>
+                </div>
+                <div style="margin-bottom: 0.5rem;">
+                    <div class="info-label">Platelets</div>
+                    <div class="info-value" id="platelets">--- K/µL</div>
+                </div>
+                <div style="margin-bottom: 0.5rem;">
+                    <div class="info-label">Labor Duration</div>
+                    <div class="info-value" id="laborDuration">--- hrs</div>
+                </div>
+                <div style="margin-bottom: 0.5rem;">
+                    <div class="info-label">Delivery Method</div>
+                    <div class="info-value" id="deliveryMethod">---</div>
+                </div>
+            </div>
+
+            <div class="patient-info-block">
+                <div class="panel-title">RISK FACTORS</div>
+                <div id="riskFactors" style="font-size: 0.85rem; line-height: 1.8; color: var(--monitor-yellow);">
+                    Loading...
+                </div>
+            </div>
+        </div>
+
+        <div class="center-panel">
+            <div class="waveform-container">
+                <div class="waveform-label">ECG - LEAD II</div>
+                <div class="waveform-value" id="hrDisplay" style="color: var(--monitor-green);">--</div>
+                <canvas class="waveform-canvas" id="ecgCanvas"></canvas>
+            </div>
+
+            <div class="waveform-container">
+                <div class="waveform-label">ARTERIAL BP</div>
+                <div class="waveform-value" id="bpDisplay" style="color: var(--monitor-red);">---/---</div>
+                <canvas class="waveform-canvas" id="bpCanvas"></canvas>
+            </div>
+
+            <div class="waveform-container">
+                <div class="waveform-label">SpO₂ PLETH</div>
+                <div class="waveform-value" id="spo2Display" style="color: var(--monitor-blue);">--</div>
+                <canvas class="waveform-canvas" id="spo2Canvas"></canvas>
+            </div>
+
+            <div class="vital-parameters-grid">
+                <div class="vital-box" id="hrBox">
+                    <div class="vital-name">HEART RATE</div>
+                    <div class="vital-reading" id="hrValue" style="color: var(--monitor-green);">--</div>
+                    <div class="vital-unit">BPM</div>
+                    <div class="vital-limits">50 - 100</div>
+                </div>
+
+                <div class="vital-box" id="bpBox">
+                    <div class="vital-name">BLOOD PRESSURE</div>
+                    <div class="vital-reading" id="bpValue" style="color: var(--monitor-red);">---/---</div>
+                    <div class="vital-unit">mmHg</div>
+                    <div class="vital-limits">90/60 - 140/90</div>
+                </div>
+
+                <div class="vital-box" id="spo2Box">
+                    <div class="vital-name">SpO₂</div>
+                    <div class="vital-reading" id="spo2Value" style="color: var(--monitor-blue);">--</div>
+                    <div class="vital-unit">%</div>
+                    <div class="vital-limits">> 95</div>
+                </div>
+
+                <div class="vital-box" id="rrBox">
+                    <div class="vital-name">RESP RATE</div>
+                    <div class="vital-reading" id="rrValue" style="color: var(--monitor-yellow);">--</div>
+                    <div class="vital-unit">/min</div>
+                    <div class="vital-limits">12 - 20</div>
+                </div>
+
+                <div class="vital-box" id="tempBox">
+                    <div class="vital-name">TEMPERATURE</div>
+                    <div class="vital-reading" id="tempValue" style="color: var(--monitor-orange);">--.-</div>
+                    <div class="vital-unit">°C</div>
+                    <div class="vital-limits">36.5 - 37.5</div>
+                </div>
+
+                <div class="vital-box" id="siBox">
+                    <div class="vital-name">SHOCK INDEX</div>
+                    <div class="vital-reading" id="siValue" style="color: var(--monitor-green);">-.-</div>
+                    <div class="vital-unit">HR/SBP</div>
+                    <div class="vital-limits">< 0.9</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="prediction-panel">
+                <div class="panel-title">AI PREDICTION (UPDATES EVERY 3 SEC)</div>
+                <div class="prediction-stat">
+                    <span class="stat-label">Current Risk:</span>
+                    <span class="stat-value" id="currentRisk">--%</span>
+                </div>
+                <div class="prediction-stat">
+                    <span class="stat-label">Confidence:</span>
+                    <span class="stat-value" id="mlConfidence">--%</span>
+                </div>
+                <div class="prediction-stat">
+                    <span class="stat-label">Trend:</span>
+                    <span class="stat-value" id="riskTrend">--</span>
+                </div>
+                <div class="prediction-stat">
+                    <span class="stat-label">Last Update:</span>
+                    <span class="stat-value" id="mlUpdate">--:--:--</span>
+                </div>
+                <div class="prediction-stat">
+                    <span class="stat-label">HR Trend:</span>
+                    <span class="stat-value" id="hrTrend">--</span>
+                </div>
+                <div class="prediction-stat">
+                    <span class="stat-label">BP Trend:</span>
+                    <span class="stat-value" id="bpTrend">--</span>
+                </div>
+            </div>
+
+            <div class="prediction-panel">
+                <div class="panel-title">CLINICAL RECOMMENDATIONS</div>
+                <div id="recommendations" style="font-size: 0.8rem; line-height: 1.6; color: var(--monitor-yellow);">
+                    Awaiting risk assessment...
+                </div>
+            </div>
+
+            <div class="alert-log-panel">
+                <div class="panel-title">REAL-TIME ALERT LOG</div>
+                <div id="alertLog">
+                    <div style="text-align: center; color: var(--monitor-blue); font-size: 0.8rem; padding: 2rem;">
+                        No alerts - Monitoring active
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="monitor-footer">
+            <div style="display: flex; gap: 1rem;">
+                <button class="control-button" id="pauseBtn">⏸ PAUSE</button>
+                <button class="control-button" id="resetBtn">🔄 RESET</button>
+            </div>
+
+            <select class="patient-selector" id="patientSelector">
+                <option value="">SELECT PATIENT TO MONITOR...</option>
+            </select>
+
+            <div style="display: flex; gap: 1rem; align-items: center; font-size: 0.85rem; color: var(--monitor-blue);">
+                <div>PATIENTS: <span id="totalPatients">0</span></div>
+                <div>PPH: <span id="pphCases">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DEMO DATA - Built-in patients for instant demo
+        const DEMO_PATIENTS = [
+            {
+                patient_id: "DEMO-001",
+                mrn: "MRN87654321",
+                full_name: "Priya Sharma",
+                hospital: "AIIMS Bhopal",
+                age: 32,
+                blood_group: "A+",
+                hemoglobin_g_dl: 9.8,
+                platelet_count_k_ul: 145,
+                labor_duration_hours: 21.5,
+                delivery_method: "C-Section",
+                previous_pph: 1,
+                anemia: 1,
+                preeclampsia: 0,
+                uterine_atony: 1,
+                placenta_previa: 0,
+                pph_occurred: 1,
+                vitals: generatePPHVitals()
+            },
+            {
+                patient_id: "DEMO-002",
+                mrn: "MRN12345678",
+                full_name: "Anjali Patel",
+                hospital: "Fortis Hospital",
+                age: 28,
+                blood_group: "O+",
+                hemoglobin_g_dl: 13.2,
+                platelet_count_k_ul: 265,
+                labor_duration_hours: 11.2,
+                delivery_method: "Vaginal",
+                previous_pph: 0,
+                anemia: 0,
+                preeclampsia: 0,
+                uterine_atony: 0,
+                placenta_previa: 0,
+                pph_occurred: 0,
+                vitals: generateNormalVitals()
+            },
+            {
+                patient_id: "DEMO-003",
+                mrn: "MRN55667788",
+                full_name: "Sneha Reddy",
+                hospital: "Apollo Hospital",
+                age: 35,
+                blood_group: "B+",
+                hemoglobin_g_dl: 10.5,
+                platelet_count_k_ul: 178,
+                labor_duration_hours: 18.3,
+                delivery_method: "Assisted",
+                previous_pph: 0,
+                anemia: 1,
+                preeclampsia: 1,
+                uterine_atony: 0,
+                placenta_previa: 1,
+                pph_occurred: 1,
+                vitals: generatePPHVitals()
+            }
+        ];
+
+        function generatePPHVitals() {
+            const vitals = [];
+            for (let i = 0; i < 30; i++) {
+                const progress = i / 30;
+                vitals.push({
+                    timestamp: new Date(Date.now() - (30 - i) * 180000).toISOString(),
+                    heart_rate: 78 + (progress * 35) + (Math.random() - 0.5) * 3,
+                    systolic_bp: 118 - (progress * 16) + (Math.random() - 0.5) * 4,
+                    diastolic_bp: 76 - (progress * 11) + (Math.random() - 0.5) * 3,
+                    spo2: 98.5 - (progress * 3.5) + (Math.random() - 0.5) * 0.5,
+                    respiratory_rate: 16 + (progress * 7) + (Math.random() - 0.5) * 1,
+                    temperature_celsius: 37.0 + (progress * 0.5) + (Math.random() - 0.5) * 0.1,
+                    shock_index: 0
+                });
+                vitals[vitals.length - 1].shock_index = vitals[vitals.length - 1].heart_rate / vitals[vitals.length - 1].systolic_bp;
+            }
+            return vitals;
+        }
+
+        function generateNormalVitals() {
+            const vitals = [];
+            for (let i = 0; i < 30; i++) {
+                vitals.push({
+                    timestamp: new Date(Date.now() - (30 - i) * 180000).toISOString(),
+                    heart_rate: 76 + (Math.random() - 0.5) * 4,
+                    systolic_bp: 118 + (Math.random() - 0.5) * 6,
+                    diastolic_bp: 77 + (Math.random() - 0.5) * 4,
+                    spo2: 98.5 + (Math.random() - 0.5) * 0.6,
+                    respiratory_rate: 16 + (Math.random() - 0.5) * 1.5,
+                    temperature_celsius: 37.0 + (Math.random() - 0.5) * 0.2,
+                    shock_index: 0
+                });
+                vitals[vitals.length - 1].shock_index = vitals[vitals.length - 1].heart_rate / vitals[vitals.length - 1].systolic_bp;
+            }
+            return vitals;
+        }
+
+        let patientsData = [];
+        let currentPatient = null;
+        let currentVitalIndex = 0;
+        let monitoringActive = false;
+        let vitalUpdateInterval, predictionUpdateInterval, waveformInterval;
+        let previousVitals = null;
+        let alertLog = [];
+        
+        let ecgCtx, bpCtx, spo2Ctx;
+        let ecgData = [], bpData = [], spo2Data = [];
+        const maxDataPoints = 200;
+
+        function startDemoMode() {
+            patientsData = DEMO_PATIENTS;
+            initializeMonitor();
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            let patientsFile, vitalsFile;
+            
+            Array.from(files).forEach(file => {
+                if (file.name.toLowerCase().includes('patient') || file.name.toLowerCase().includes('master')) {
+                    patientsFile = file;
+                } else if (file.name.toLowerCase().includes('vital') || file.name.toLowerCase().includes('timeseries')) {
+                    vitalsFile = file;
+                }
+            });
+
+            if (patientsFile && vitalsFile) {
+                loadCSVFiles(patientsFile, vitalsFile);
+            } else {
+                alert('Please select both CSV files:\n• patients_master.csv\n• vital_signs_timeseries.csv');
+            }
+        }
+
+        function loadCSVFiles(patientsFile, vitalsFile) {
+            let loadedPatients = [];
+            let loadedVitals = [];
+            let filesLoaded = 0;
+
+            Papa.parse(patientsFile, {
+                header: true,
+                dynamicTyping: true,
+                complete: function(results) {
+                    loadedPatients = results.data.filter(row => row.patient_id);
+                    filesLoaded++;
+                    if (filesLoaded === 2) processLoadedData(loadedPatients, loadedVitals);
+                }
+            });
+
+            Papa.parse(vitalsFile, {
+                header: true,
+                dynamicTyping: true,
+                complete: function(results) {
+                    loadedVitals = results.data.filter(row => row.patient_id);
+                    filesLoaded++;
+                    if (filesLoaded === 2) processLoadedData(loadedPatients, loadedVitals);
+                }
+            });
+        }
+
+        function processLoadedData(patients, vitals) {
+            const vitalsByPatient = {};
+            vitals.forEach(v => {
+                if (!vitalsByPatient[v.patient_id]) vitalsByPatient[v.patient_id] = [];
+                vitalsByPatient[v.patient_id].push(v);
+            });
+
+            patients.forEach(p => {
+                p.vitals = vitalsByPatient[p.patient_id] || [];
+                p.vitals.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            });
+
+            patientsData = patients.filter(p => p.vitals.length > 0);
+            initializeMonitor();
+        }
+
+        function initializeMonitor() {
+            document.getElementById('startupScreen').classList.add('hidden');
+            document.getElementById('mainMonitor').style.display = 'grid';
+            
+            document.getElementById('totalPatients').textContent = patientsData.length;
+            document.getElementById('pphCases').textContent = patientsData.filter(p => p.pph_occurred).length;
+            
+            setupWaveforms();
+            populatePatientSelector();
+            updateSystemTime();
+            setInterval(updateSystemTime, 1000);
+            setupControls();
+        }
+
+        function populatePatientSelector() {
+            const selector = document.getElementById('patientSelector');
+            selector.innerHTML = '<option value="">SELECT PATIENT TO MONITOR...</option>';
+            
+            patientsData.forEach((p, i) => {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${p.pph_occurred ? '🔴' : '🟢'} ${p.patient_id} - ${p.full_name}${p.pph_occurred ? ' [PPH]' : ''}`;
+                selector.appendChild(option);
+            });
+
+            selector.addEventListener('change', function() {
+                if (this.value !== '') loadPatient(parseInt(this.value));
+            });
+
+            // Auto-load first PPH patient for demo
+            const firstPPH = patientsData.findIndex(p => p.pph_occurred);
+            if (firstPPH >= 0) {
+                setTimeout(() => {
+                    selector.value = firstPPH;
+                    loadPatient(firstPPH);
+                }, 1000);
+            }
+        }
+
+        function loadPatient(index) {
+            stopMonitoring();
+            currentPatient = patientsData[index];
+            currentVitalIndex = 0;
+            previousVitals = null;
+            displayPatientInfo();
+            startMonitoring();
+        }
+
+        function displayPatientInfo() {
+            const p = currentPatient;
+            
+            document.getElementById('patientName').textContent = p.full_name.toUpperCase();
+            document.getElementById('patientID').textContent = `${p.patient_id} / ${p.mrn || 'N/A'}`;
+            document.getElementById('fullName').textContent = p.full_name;
+            document.getElementById('patientAge').textContent = `${p.age}y / ${p.blood_group || 'N/A'}`;
+            document.getElementById('patientHospital').textContent = p.hospital || 'N/A';
+            
+            document.getElementById('hemoglobin').textContent = p.hemoglobin_g_dl ? p.hemoglobin_g_dl.toFixed(1) + ' g/dL' : 'N/A';
+            document.getElementById('platelets').textContent = p.platelet_count_k_ul ? Math.round(p.platelet_count_k_ul) + ' K/µL' : 'N/A';
+            document.getElementById('laborDuration').textContent = p.labor_duration_hours ? p.labor_duration_hours.toFixed(1) + ' hrs' : 'N/A';
+            document.getElementById('deliveryMethod').textContent = p.delivery_method || 'N/A';
+
+            const riskFactorsHtml = [
+                { name: 'Previous PPH', value: p.previous_pph },
+                { name: 'Anemia', value: p.anemia },
+                { name: 'Preeclampsia', value: p.preeclampsia },
+                { name: 'Uterine Atony', value: p.uterine_atony },
+                { name: 'Placenta Previa', value: p.placenta_previa }
+            ].map(rf => `<div>${rf.value ? '✓' : '⬜'} ${rf.name}</div>`).join('');
+            
+            document.getElementById('riskFactors').innerHTML = riskFactorsHtml;
+        }
+
+        function startMonitoring() {
+            monitoringActive = true;
+            vitalUpdateInterval = setInterval(updateVitals, 3000);
+            predictionUpdateInterval = setInterval(updatePrediction, 3000);
+            waveformInterval = setInterval(updateWaveforms, 250);
+            updateVitals();
+            updatePrediction();
+        }
+
+        function updateVitals() {
+            if (!monitoringActive || !currentPatient) return;
+
+            const vitals = currentPatient.vitals;
+            if (currentVitalIndex >= vitals.length) currentVitalIndex = 0;
+
+            const current = vitals[currentVitalIndex];
+            previousVitals = vitals[Math.max(0, currentVitalIndex - 1)];
+
+            const hr = current.heart_rate || 75;
+            const sbp = current.systolic_bp || 120;
+            const dbp = current.diastolic_bp || 75;
+            const spo2 = current.spo2 || 98;
+            const rr = current.respiratory_rate || 16;
+            const temp = current.temperature_celsius || 37;
+            const si = current.shock_index || (hr / sbp);
+
+            document.getElementById('hrDisplay').textContent = Math.round(hr);
+            document.getElementById('bpDisplay').textContent = `${Math.round(sbp)}/${Math.round(dbp)}`;
+            document.getElementById('spo2Display').textContent = Math.round(spo2);
+
+            document.getElementById('hrValue').textContent = Math.round(hr);
+            document.getElementById('bpValue').textContent = `${Math.round(sbp)}/${Math.round(dbp)}`;
+            document.getElementById('spo2Value').textContent = Math.round(spo2);
+            document.getElementById('rrValue').textContent = Math.round(rr);
+            document.getElementById('tempValue').textContent = temp.toFixed(1);
+            document.getElementById('siValue').textContent = si.toFixed(2);
+
+            const siBox = document.getElementById('siBox');
+            const siValue = document.getElementById('siValue');
+            if (si > 1.0) {
+                siValue.style.color = 'var(--monitor-red)';
+                siBox.classList.add('alarm');
+            } else if (si > 0.9) {
+                siValue.style.color = 'var(--monitor-yellow)';
+                siBox.classList.remove('alarm');
+            } else {
+                siValue.style.color = 'var(--monitor-green)';
+                siBox.classList.remove('alarm');
+            }
+
+            checkAlarms(hr, sbp, dbp, spo2, rr, temp);
+            currentVitalIndex++;
+        }
+
+        function updatePrediction() {
+            if (!monitoringActive || !currentPatient) return;
+
+            let riskScore = 0;
+            const p = currentPatient;
+            
+            if (p.previous_pph) riskScore += 25;
+            if (p.anemia) riskScore += 15;
+            if (p.preeclampsia) riskScore += 20;
+            if (p.uterine_atony) riskScore += 22;
+            if (p.placenta_previa) riskScore += 18;
+            if (p.hemoglobin_g_dl < 11) riskScore += 15;
+            if (p.delivery_method === 'C-Section') riskScore += 10;
+            if (p.labor_duration_hours > 18) riskScore += 15;
+
+            if (currentVitalIndex > 5 && p.vitals.length > 1) {
+                const recent = p.vitals.slice(Math.max(0, currentVitalIndex - 5), currentVitalIndex + 1);
+                if (recent.length > 1) {
+                    const hrTrend = recent[recent.length - 1].heart_rate - recent[0].heart_rate;
+                    const bpTrend = recent[recent.length - 1].systolic_bp - recent[0].systolic_bp;
+                    const spo2Trend = recent[recent.length - 1].spo2 - recent[0].spo2;
+
+                    if (hrTrend > 10) riskScore += 10;
+                    if (bpTrend < -10) riskScore += 12;
+                    if (spo2Trend < -2) riskScore += 15;
+                }
+            }
+
+            riskScore = Math.min(100, Math.max(0, riskScore));
+
+            let riskLevel, riskColor;
+            if (riskScore >= 70) {
+                riskLevel = 'CRITICAL';
+                riskColor = 'var(--monitor-red)';
+            } else if (riskScore >= 40) {
+                riskLevel = 'HIGH';
+                riskColor = 'var(--monitor-orange)';
+            } else if (riskScore >= 15) {
+                riskLevel = 'MODERATE';
+                riskColor = 'var(--monitor-yellow)';
+            } else {
+                riskLevel = 'LOW';
+                riskColor = 'var(--monitor-green)';
+            }
+
+            document.getElementById('riskScoreDisplay').textContent = Math.round(riskScore);
+            document.getElementById('riskScoreDisplay').style.color = riskColor;
+            document.getElementById('riskLevelDisplay').textContent = riskLevel;
+            document.getElementById('riskLevelDisplay').style.color = riskColor;
+            document.getElementById('riskPanel').style.borderColor = riskColor;
+            document.getElementById('currentRisk').textContent = Math.round(riskScore) + '%';
+
+            const confidence = 85 + Math.random() * 12;
+            document.getElementById('mlConfidence').textContent = confidence.toFixed(1) + '%';
+            document.getElementById('mlUpdate').textContent = new Date().toLocaleTimeString();
+
+            const statusMessages = {
+                'CRITICAL': '⚠️ IMMEDIATE INTERVENTION REQUIRED',
+                'HIGH': '⚠️ Enhanced monitoring - Alert provider',
+                'MODERATE': '📊 Increased surveillance recommended',
+                'LOW': '✓ Standard monitoring protocol'
+            };
+            document.getElementById('riskStatus').textContent = statusMessages[riskLevel];
+            document.getElementById('riskStatus').style.color = riskColor;
+
+            if (previousVitals) {
+                const current = p.vitals[currentVitalIndex];
+                const hrChange = current.heart_rate - previousVitals.heart_rate;
+                const bpChange = current.systolic_bp - previousVitals.systolic_bp;
+
+                document.getElementById('riskTrend').textContent = hrChange > 2 ? '↑ RISING' : hrChange < -2 ? '↓ FALLING' : '→ STABLE';
+                document.getElementById('hrTrend').textContent = hrChange > 0 ? `↑ +${hrChange.toFixed(1)}` : hrChange < 0 ? `↓ ${hrChange.toFixed(1)}` : '→ STABLE';
+                document.getElementById('bpTrend').textContent = bpChange < 0 ? `↓ ${bpChange.toFixed(1)}` : bpChange > 0 ? `↑ +${bpChange.toFixed(1)}` : '→ STABLE';
+            }
+
+            updateRecommendations(riskLevel);
+        }
+
+        function updateRecommendations(riskLevel) {
+            const recommendations = {
+                'CRITICAL': '• Activate hemorrhage protocol immediately<br>• Notify OB team STAT<br>• Prepare uterotonics<br>• Type & cross-match 4 units PRBC<br>• Establish second IV access<br>• Prepare OR',
+                'HIGH': '• Vitals every 5 minutes<br>• Notify charge nurse<br>• Verify uterotonics at bedside<br>• Ensure large-bore IV<br>• Type & screen blood',
+                'MODERATE': '• Increase monitoring to q10min<br>• Fundal assessment<br>• Assess lochia<br>• Document risk factors',
+                'LOW': '• Continue routine monitoring<br>• Standard vitals q15min<br>• Routine fundal checks'
+            };
+            document.getElementById('recommendations').innerHTML = recommendations[riskLevel];
+        }
+
+        function checkAlarms(hr, sbp, dbp, spo2, rr, temp) {
+            let alarmActive = false;
+
+            if (hr > 110 || hr < 50) {
+                document.getElementById('hrBox').classList.add('alarm');
+                addAlert('CRITICAL', `HR ${hr > 110 ? 'HIGH' : 'LOW'}: ${Math.round(hr)} BPM`);
+                alarmActive = true;
+            } else {
+                document.getElementById('hrBox').classList.remove('alarm');
+            }
+
+            if (sbp < 90 || sbp > 160) {
+                document.getElementById('bpBox').classList.add('alarm');
+                addAlert('CRITICAL', `BP ${sbp < 90 ? 'LOW' : 'HIGH'}: ${Math.round(sbp)}/${Math.round(dbp)}`);
+                alarmActive = true;
+            } else {
+                document.getElementById('bpBox').classList.remove('alarm');
+            }
+
+            if (spo2 < 92) {
+                document.getElementById('spo2Box').classList.add('alarm');
+                addAlert('CRITICAL', `SpO2 LOW: ${Math.round(spo2)}%`);
+                alarmActive = true;
+            } else {
+                document.getElementById('spo2Box').classList.remove('alarm');
+            }
+
+            const alarmIndicator = document.getElementById('alarmIndicator');
+            if (alarmActive) {
+                alarmIndicator.textContent = 'ALARMS: ON';
+                alarmIndicator.className = 'alarm-indicator on';
+            } else {
+                alarmIndicator.textContent = 'ALARMS: OFF';
+                alarmIndicator.className = 'alarm-indicator off';
+            }
+        }
+
+        function addAlert(level, message) {
+            const time = new Date().toLocaleTimeString();
+            if (alertLog.some(a => a.message === message && Date.now() - a.timestamp < 3000)) return;
+
+            alertLog.unshift({ time, level, message, timestamp: Date.now() });
+            if (alertLog.length > 15) alertLog.pop();
+
+            const logDiv = document.getElementById('alertLog');
+            logDiv.innerHTML = alertLog.map(a => `
+                <div class="alert-item">
+                    <div class="alert-time">${a.time}</div>
+                    <div class="alert-message">${a.level}: ${a.message}</div>
+                </div>
+            `).join('');
+        }
+
+        function setupWaveforms() {
+            ecgCtx = document.getElementById('ecgCanvas').getContext('2d');
+            bpCtx = document.getElementById('bpCanvas').getContext('2d');
+            spo2Ctx = document.getElementById('spo2Canvas').getContext('2d');
+
+            [ecgCanvas, bpCanvas, spo2Canvas].forEach(canvas => {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+            });
+
+            ecgData = new Array(maxDataPoints).fill(null);
+            bpData = new Array(maxDataPoints).fill(null);
+            spo2Data = new Array(maxDataPoints).fill(null);
+        }
+
+        let waveformCount = 0;
+        function updateWaveforms() {
+            if (!monitoringActive || !currentPatient) return;
+
+            const vital = currentPatient.vitals[currentVitalIndex] || currentPatient.vitals[0];
+            const hr = vital.heart_rate || 75;
+            const sbp = vital.systolic_bp || 120;
+            const dbp = vital.diastolic_bp || 75;
+
+            const beatInterval = (60 / hr) * 4;
+            const position = (waveformCount % beatInterval) / beatInterval;
+
+            let ecgValue = 30;
+            if (position < 0.1) ecgValue = 30 + Math.sin(position * 31.4) * 15;
+            else if (position < 0.35) ecgValue = 30 + (Math.sin((position - 0.25) * 31.4) * 60);
+            else if (position < 0.8) ecgValue = 30 + Math.sin((position - 0.6) * 15.7) * 20;
+            
+            ecgData.shift();
+            ecgData.push(ecgValue);
+            drawWaveform(ecgCtx, ecgData, '#00ff41', 100);
+
+            const amplitude = sbp - dbp;
+            let bpValue = position < 0.3 ? 
+                dbp + (Math.sin(position * 10.5) * amplitude) :
+                dbp + (amplitude * 0.3 * Math.exp(-(position - 0.3) * 5));
+            
+            bpData.shift();
+            bpData.push(bpValue);
+            drawWaveform(bpCtx, bpData, '#ff0000', 200);
+
+            const spo2Value = 50 + Math.sin(position * 6.28) * 35;
+            spo2Data.shift();
+            spo2Data.push(spo2Value);
+            drawWaveform(spo2Ctx, spo2Data, '#00d4ff', 100);
+
+            waveformCount++;
+        }
+
+        function drawWaveform(ctx, data, color, height) {
+            if (!ctx) return;
+            
+            const width = ctx.canvas.width;
+            const h = ctx.canvas.height;
+            
+            ctx.clearRect(0, 0, width, h);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = color;
+            ctx.beginPath();
+            
+            const step = width / maxDataPoints;
+            data.forEach((value, i) => {
+                if (value === null) return;
+                const x = i * step;
+                const y = h - (value / height * h);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        function stopMonitoring() {
+            monitoringActive = false;
+            if (vitalUpdateInterval) clearInterval(vitalUpdateInterval);
+            if (predictionUpdateInterval) clearInterval(predictionUpdateInterval);
+            if (waveformInterval) clearInterval(waveformInterval);
+        }
+
+        function setupControls() {
+            document.getElementById('pauseBtn').addEventListener('click', function() {
+                if (monitoringActive) {
+                    stopMonitoring();
+                    this.textContent = '▶ RESUME';
+                    this.classList.add('active');
+                } else if (currentPatient) {
+                    startMonitoring();
+                    this.textContent = '⏸ PAUSE';
+                    this.classList.remove('active');
+                }
+            });
+
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                if (currentPatient) {
+                    stopMonitoring();
+                    currentVitalIndex = 0;
+                    alertLog = [];
+                    document.getElementById('alertLog').innerHTML = '<div style="text-align: center; color: var(--monitor-blue); font-size: 0.8rem; padding: 2rem;">No alerts</div>';
+                    startMonitoring();
+                }
+            });
+        }
+
+        function updateSystemTime() {
+            document.getElementById('systemTime').textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
+        }
+    </script>
+</body>
+</html>

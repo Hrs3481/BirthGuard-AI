@@ -1,0 +1,250 @@
+/* BirthGuard AI - Components Stylesheet */
+
+/* Risk Panel */
+.risk-panel {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+    border: 2px solid var(--border-color);
+    padding: 2rem;
+}
+
+.risk-score-display {
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.risk-gauge {
+    position: relative;
+    width: 200px;
+    height: 200px;
+}
+
+.risk-score-value {
+    text-align: center;
+}
+
+.risk-score-number {
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.risk-level-badge {
+    display: inline-block;
+    padding: 0.5rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1.1rem;
+    margin-top: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.risk-level-badge.green {
+    background: rgba(16, 185, 129, 0.2);
+    color: var(--status-green);
+    border: 1px solid var(--status-green);
+}
+
+.risk-level-badge.yellow {
+    background: rgba(245, 158, 11, 0.2);
+    color: var(--status-yellow);
+    border: 1px solid var(--status-yellow);
+}
+
+.risk-level-badge.orange {
+    background: rgba(249, 115, 22, 0.2);
+    color: var(--status-orange);
+    border: 1px solid var(--status-orange);
+}
+
+.risk-level-badge.red {
+    background: rgba(239, 68, 68, 0.2);
+    color: var(--status-red);
+    border: 1px solid var(--status-red);
+    animation: alertPulse 2s infinite;
+}
+
+@keyframes alertPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+
+/* Clinical Indicators */
+.clinical-indicators {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.indicator {
+    background: var(--bg-tertiary);
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 3px solid var(--accent-cyan);
+}
+
+.indicator-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.indicator-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+}
+
+/* Vital Signs */
+.vital-signs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.5rem;
+}
+
+.vital-card {
+    background: var(--bg-tertiary);
+    padding: 1.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.vital-label {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.vital-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent-cyan);
+}
+
+.vital-unit {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-left: 0.25rem;
+}
+
+.vital-trend {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.trend-up {
+    color: var(--status-red);
+}
+
+.trend-down {
+    color: var(--status-green);
+}
+
+.trend-stable {
+    color: var(--text-secondary);
+}
+
+/* Patient Info */
+.patient-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.info-item {
+    background: var(--bg-tertiary);
+    padding: 1rem;
+    border-radius: 8px;
+}
+
+.info-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.info-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* Actions List */
+.actions-list {
+    list-style: none;
+}
+
+.action-item {
+    padding: 1rem;
+    background: var(--bg-tertiary);
+    border-radius: 8px;
+    margin-bottom: 0.75rem;
+    border-left: 3px solid var(--accent-cyan);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.action-priority {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.action-priority.critical {
+    background: var(--status-red);
+    box-shadow: 0 0 10px var(--status-red);
+}
+
+.action-priority.high {
+    background: var(--status-orange);
+}
+
+.action-priority.medium {
+    background: var(--status-yellow);
+}
+
+.action-priority.low {
+    background: var(--status-green);
+}
+
+/* Metric Cards */
+.metric-card {
+    background: var(--bg-tertiary);
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.metric-label {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--accent-cyan);
+}
+
+.metric-description {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 0.5rem;
+}

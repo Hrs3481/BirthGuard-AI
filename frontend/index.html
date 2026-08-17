@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BirthGuard AI - Postpartum Hemorrhage Prediction System</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="src/main.css">
+    <link rel="stylesheet" href="src/component.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">BG</div>
+                <div class="logo-text">
+                    <h1>BirthGuard AI</h1>
+                    <p>Postpartum Hemorrhage Prediction System v1.0</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-badge">
+                    <div class="status-dot"></div>
+                    <span id="systemStatus">System Operational</span>
+                </div>
+                <div class="timestamp" id="currentTime"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Tabs -->
+        <div class="tabs" id="tabs">
+            <button class="tab active" data-tab="monitor">Live Monitor</button>
+            <button class="tab" data-tab="analytics">Analytics</button>
+            <button class="tab" data-tab="dataset">Dataset</button>
+            <button class="tab" data-tab="about">About</button>
+        </div>
+
+        <!-- Monitor Tab -->
+        <div id="monitor" class="tab-content active">
+            <div class="demo-controls">
+                <button class="btn btn-primary" id="loadCritical">Load Critical Risk Patient</button>
+                <button class="btn btn-secondary" id="loadNormal">Load Normal Patient</button>
+                <button class="btn btn-secondary" id="startSimulation">Start Real-Time Simulation</button>
+            </div>
+
+            <!-- Patient Info -->
+            <div class="patient-info-grid" id="patientInfo" style="display: none;"></div>
+
+            <!-- Risk Panel -->
+            <div class="risk-panel" id="riskPanel" style="display: none;">
+                <div class="card-header">
+                    <h2 class="card-title">Hemorrhage Risk Assessment</h2>
+                    <span class="timestamp" id="predictionTime">-</span>
+                </div>
+                <div class="risk-score-display">
+                    <div class="risk-gauge">
+                        <canvas id="riskGauge"></canvas>
+                    </div>
+                    <div class="risk-score-value">
+                        <div class="risk-score-number" id="riskScore">-</div>
+                        <div>
+                            <span class="risk-level-badge" id="riskBadge">-</span>
+                        </div>
+                        <p style="margin-top: 1rem; color: var(--text-secondary);" id="alertStatus">-</p>
+                    </div>
+                    <div style="flex: 1;">
+                        <h3 style="margin-bottom: 1rem;">Clinical Indicators</h3>
+                        <div class="clinical-indicators" id="clinicalIndicators"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vitals Chart -->
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <h3 class="card-title">Vital Signs Trends</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="vitalsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Vitals -->
+            <div class="grid">
+                <div class="card" style="grid-column: 1 / -1;">
+                    <div class="card-header">
+                        <h3 class="card-title">Current Vital Signs</h3>
+                    </div>
+                    <div class="vital-signs-grid" id="currentVitals"></div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card" id="actionsCard" style="display: none;">
+                <div class="card-header">
+                    <h3 class="card-title">Recommended Actions</h3>
+                </div>
+                <ul class="actions-list" id="actionsList"></ul>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 1rem;">Processing prediction...</p>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3 class="card-title">Model Performance</h3>
+                    <div id="modelMetrics"></div>
+                </div>
+                <div class="card">
+                    <h3 class="card-title">Feature Importance</h3>
+                    <div class="chart-container">
+                        <canvas id="featureChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dataset Tab -->
+        <div id="dataset" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">Dataset Summary</h3>
+                <div id="datasetSummary"></div>
+            </div>
+        </div>
+
+        <!-- About Tab -->
+        <div id="about" class="tab-content">
+            <div class="card">
+                <h2 style="margin-bottom: 1rem;">About BirthGuard AI</h2>
+                <div id="aboutContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="src/utils/api.js"></script>
+    <script src="src/utils/charts.js"></script>
+    <script src="src/components/vitals.js"></script>
+    <script src="src/components/prediction.js"></script>
+    <script src="src/utils/app.js"></script>
+</body>
+</html>
